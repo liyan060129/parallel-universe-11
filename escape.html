@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Escape the Template Factory | Parallel Universe #11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-lime: #39FF14;
+      --electric-magenta: #E000FF;
+      --cyber-purple: #7000FF;
+      --cyan-glow: #00F0FF;
+      --gold-spark: #FFE600;
+      --deep-space: #070510;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #030208;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(112, 0, 255, 0.3), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(0, 240, 255, 0.24), transparent 45%);
+      color: #fff;
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* 四頁互通 + 語言切換導覽列 */
+    .pu11-hub-nav {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100vw - 20px), 900px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(11, 8, 28, 0.92);
+      border: 1.5px solid rgba(0, 240, 255, 0.55);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pu11-hub-nav::-webkit-scrollbar { display: none; }
+    .pu11-hub-links { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .pu11-hub-link, .pu11-hub-lang {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      color: #e8e6f8;
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: transparent;
+    }
+    .pu11-hub-link.is-current {
+      background: linear-gradient(90deg, var(--neon-lime), var(--cyan-glow));
+      color: #070510;
+      border-color: #fff;
+      box-shadow: 0 0 14px rgba(57, 255, 20, 0.45);
+    }
+    .pu11-hub-apply {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      background: linear-gradient(90deg, var(--electric-magenta), var(--cyber-purple));
+      color: #fff;
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 160, 255, 0.65);
+    }
+    .pu11-hub-lang {
+      border-color: var(--gold-spark);
+      color: var(--gold-spark);
+    }
+
+    .responsive-stage {
+      position: relative;
+      width: min(100vw, 880px);
+      height: 100dvh;
+      background: var(--deep-space);
+      overflow: hidden;
+      box-shadow: 0 0 80px rgba(112, 0, 255, 0.55), 0 0 28px rgba(0, 240, 255, 0.35);
+      border-left: 1px solid rgba(0, 240, 255, 0.3);
+      border-right: 1px solid rgba(0, 240, 255, 0.3);
+    }
+
+    canvas#gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #gameHud {
+      display: none;
+      position: absolute;
+      top: 64px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(14px, 2.4vw, 19px);
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-shadow: 0 2px 10px #000;
+    }
+
+    .hud-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(13px, 2vw, 16px);
+    }
+
+    .fever-bar-wrap {
+      width: 48%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid var(--gold-spark);
+    }
+
+    .fever-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff2a6d, #ffe600, #39ff14);
+      transition: width 0.15s ease;
+    }
+
+    .time-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .time-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--electric-magenta), var(--cyan-glow), var(--neon-lime));
+    }
+
+    #touchControls {
+      display: none;
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 25;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .dash-pad {
+      background: rgba(12, 10, 32, 0.78);
+      border: 2px solid rgba(0, 240, 255, 0.7);
+      border-radius: 16px;
+      padding: 16px 10px;
+      color: var(--cyan-glow);
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      font-size: clamp(15px, 2.5vw, 18px);
+      font-weight: 900;
+      text-align: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.25);
+      touch-action: manipulation;
+    }
+
+    .dash-pad.right {
+      border-color: rgba(57, 255, 20, 0.75);
+      color: var(--neon-lime);
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.25);
+    }
+
+    .dash-pad:active { transform: scale(0.95); }
+
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 76px 20px 28px;
+      overflow-y: auto;
+      text-align: center;
+      background-size: cover;
+      background-position: center;
+    }
+
+    #startOverlay {
+      justify-content: center;
+      background-image:
+        linear-gradient(180deg, rgba(6, 4, 16, 0.68) 0%, rgba(8, 5, 22, 0.84) 55%, rgba(5, 3, 12, 0.94) 100%),
+        url('./bg-start.jpg');
+    }
+
+    #resultOverlay {
+      display: none;
+      justify-content: flex-start;
+      background-image:
+        linear-gradient(180deg, rgba(6, 4, 16, 0.74) 0%, rgba(9, 6, 24, 0.88) 45%, rgba(5, 3, 12, 0.96) 100%),
+        url('./bg-result.jpg');
+    }
+
+    .content-container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-badge {
+      background: rgba(10, 24, 14, 0.88);
+      border: 2px solid var(--neon-lime);
+      color: var(--neon-lime);
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(12px, 1.9vw, 14px);
+      font-weight: 700;
+      padding: 7px 18px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 18px rgba(57, 255, 20, 0.4);
+    }
+
+    .main-title {
+      font-size: clamp(28px, 5.2vw, 46px);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 14px;
+      text-shadow: 0 4px 26px rgba(224, 0, 255, 0.95);
+    }
+
+    .main-title span { color: var(--neon-lime); text-shadow: 0 0 22px rgba(57, 255, 20, 0.85); }
+
+    .story-card {
+      width: 100%;
+      background: rgba(14, 10, 34, 0.88);
+      border: 2px solid rgba(0, 240, 255, 0.55);
+      border-radius: 16px;
+      padding: 16px 20px;
+      font-size: clamp(15px, 2.2vw, 18px);
+      line-height: 1.6;
+      color: #f3f1ff;
+      margin-bottom: 18px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .diff-label {
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(13px, 2vw, 15px);
+      color: var(--cyan-glow);
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: 0.06em;
+    }
+
+    .diff-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .diff-card {
+      background: rgba(14, 10, 34, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 13px 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .diff-card .d-icon { font-size: 24px; }
+    .diff-card .d-name { font-weight: 900; font-size: clamp(14px, 2.2vw, 17px); color: #fff; }
+    .diff-card .d-sub { font-family: 'Fira Code', monospace; font-size: clamp(11px, 1.7vw, 13px); color: #ccc; }
+
+    .diff-card.active {
+      border-color: var(--neon-lime);
+      background: rgba(20, 48, 22, 0.94);
+      box-shadow: 0 0 22px rgba(57, 255, 20, 0.5);
+      transform: translateY(-2px);
+    }
+    .diff-card.active .d-name { color: var(--neon-lime); }
+
+    .btn-neon-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      width: 100%;
+      padding: 15px 22px;
+      border-radius: 999px;
+      border: 2.5px solid var(--cyan-glow);
+      background: linear-gradient(90deg, var(--neon-lime) 0%, #9dff6e 48%, var(--cyan-glow) 100%);
+      color: #06050e;
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+      font-size: clamp(16px, 2.6vw, 20px);
+      cursor: pointer;
+      box-shadow: 0 0 32px rgba(57, 255, 20, 0.75), 0 0 16px rgba(0, 240, 255, 0.65);
+      transition: transform 0.12s ease;
+    }
+    .btn-neon-primary:active { transform: scale(0.97); }
+
+    .reward-showcase {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 600px) {
+      .reward-showcase { grid-template-columns: 48% 49%; justify-content: space-between; align-items: stretch; }
+    }
+
+    .poster-card {
+      background: rgba(10, 8, 24, 0.92);
+      border: 2.5px solid var(--cyan-glow);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 0 32px rgba(224, 0, 255, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .poster-badge { font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 700; color: var(--gold-spark); margin-bottom: 8px; }
+    #generatedArtImg { width: 100%; max-width: 290px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, 0.35); cursor: zoom-in; }
+    .poster-caption { font-family: 'Fira Code', monospace; font-size: 13px; color: var(--neon-lime); font-weight: 700; margin-top: 8px; }
+
+    .message-card {
+      background: linear-gradient(145deg, rgba(26, 15, 56, 0.94), rgba(12, 9, 28, 0.94));
+      border: 2px solid var(--electric-magenta);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 0 24px rgba(224, 0, 255, 0.35);
+    }
+
+    .msg-tag { font-family: 'Fira Code', monospace; font-size: 13px; color: var(--cyan-glow); font-weight: 700; margin-bottom: 10px; }
+    .msg-quote { font-size: clamp(16px, 2.4vw, 19px); line-height: 1.55; color: #ffffff; font-weight: 700; margin-bottom: 14px; }
+    .msg-stats { font-family: 'Fira Code', monospace; font-size: 14px; color: var(--neon-lime); font-weight: 700; border-top: 1px solid rgba(255, 255, 255, 0.2); padding-top: 10px; }
+
+    .leaderboard-box {
+      width: 100%;
+      background: rgba(11, 8, 28, 0.92);
+      border: 2px solid rgba(0, 240, 255, 0.6);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .lb-header { display: flex; justify-content: space-between; align-items: center; font-family: 'Fira Code', monospace; font-size: 14px; font-weight: 700; color: var(--gold-spark); margin-bottom: 10px; }
+    .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: 8px; font-family: 'Fira Code', monospace; font-size: clamp(13px, 2vw, 15px); margin-bottom: 6px; background: rgba(255, 255, 255, 0.06); }
+    .lb-row.me { background: rgba(57, 255, 20, 0.2); border: 1.5px solid var(--neon-lime); color: var(--neon-lime); font-weight: 700; }
+
+    .name-save-row { display: flex; gap: 8px; margin-top: 10px; }
+    .name-input { flex: 1; background: #171236; border: 1.5px solid var(--cyan-glow); border-radius: 8px; padding: 10px 12px; color: #fff; font-family: 'Fira Code', monospace; font-size: 14px; }
+    .btn-mini { background: var(--cyan-glow); color: #07060f; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 900; font-size: 14px; cursor: pointer; }
+
+    .action-row { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .btn-sub { padding: 12px 8px; border-radius: 12px; font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif; font-weight: 800; font-size: clamp(13px, 2vw, 15px); cursor: pointer; text-align: center; }
+    .btn-home { background: #1a1338; border: 2px solid #a29bfe; color: #fff; }
+    .btn-retry { background: #102438; border: 2px solid var(--cyan-glow); color: var(--cyan-glow); }
+    .btn-save { background: #123018; border: 2px solid var(--neon-lime); color: var(--neon-lime); }
+
+    #zoomModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(3, 2, 10, 0.94);
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    #zoomModal img { max-width: 92vw; max-height: 78dvh; border: 3px solid var(--cyan-glow); border-radius: 12px; box-shadow: 0 0 40px rgba(224, 0, 255, 0.8); }
+  </style>
+</head>
+<body>
+  <nav class="pu11-hub-nav" aria-label="Main Navigation">
+    <div class="pu11-hub-links">
+      <a class="pu11-hub-link" href="./index.html" id="navIndex">🎨 60s Canvas</a>
+      <a class="pu11-hub-link is-current" href="./escape.html" id="navEscape">⚡ Escape Factory</a>
+      <a class="pu11-hub-link" href="./capsule.html" id="navCapsule">✉ Time Capsule</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <a class="pu11-hub-apply" href="./apply.html" id="navApply">📝 Apply</a>
+      <button type="button" class="pu11-hub-lang" id="langSwitch" onclick="toggleLanguage()">繁中</button>
+    </div>
+  </nav>
+
+  <div class="responsive-stage" id="stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="gameHud">
+      <div class="hud-main-row">
+        <span id="scoreHud" style="color:var(--neon-lime);">SCORE: 0</span>
+        <span id="comboHud" style="color:var(--gold-spark);">COMBO x1</span>
+        <span id="timeHud" style="color:var(--cyan-glow);">30.0s</span>
+      </div>
+      <div class="hud-sub-row">
+        <div id="shieldHud" style="font-size:18px;">💎💎💎</div>
+        <div style="display:flex; align-items:center; gap:8px; width:56%; justify-content:flex-end;">
+          <span style="color:var(--gold-spark); font-weight:700;">FEVER</span>
+          <div class="fever-bar-wrap">
+            <div class="fever-bar-fill" id="feverFill"></div>
+          </div>
+        </div>
+      </div>
+      <div class="time-bar-bg">
+        <div class="time-bar-fill" id="timeFill"></div>
+      </div>
+    </div>
+
+    <div id="touchControls">
+      <button type="button" class="dash-pad" id="leftPadBtn" onpointerdown="dashDirection(-1)">⚡ DASH LEFT</button>
+      <button type="button" class="dash-pad right" id="rightPadBtn" onpointerdown="dashDirection(1)">DASH RIGHT ⚡</button>
+    </div>
+
+    <div class="overlay-screen" id="startOverlay">
+      <div class="content-container">
+        <div class="hero-badge" id="i18nBadge">PARALLEL UNIVERSE #11 // INTERACTIVE ART</div>
+        <h1 class="main-title" id="i18nTitle">ESCAPE THE<br><span>TEMPLATE FACTORY</span></h1>
+        <div class="story-card" id="i18nStory">
+          Break free from algorithm clones and boring templates!<br>
+          Tap Left / Right to <strong style="color:var(--neon-lime);">smash grey blocks</strong>, catch <strong style="color:var(--gold-spark);">Paint Bombs</strong>, and trigger <strong style="color:var(--electric-magenta);">FEVER MODE</strong>.<br>
+          Every move splashes a 1-of-1 abstract artwork onto your reward canvas!
+        </div>
+
+        <div class="diff-label" id="i18nDiffLabel">SELECT DIFFICULTY</div>
+        <div class="diff-grid">
+          <div class="diff-card" id="diff-chill" onclick="selectDifficulty('chill')">
+            <span class="d-icon">🌊</span>
+            <span class="d-name" id="i18nDiff1">CHILL</span>
+            <span class="d-sub" id="i18nDiff1Sub">Slow · 1.0x</span>
+          </div>
+          <div class="diff-card active" id="diff-rebel" onclick="selectDifficulty('rebel')">
+            <span class="d-icon">⚡</span>
+            <span class="d-name" id="i18nDiff2">REBEL</span>
+            <span class="d-sub" id="i18nDiff2Sub">Normal · 1.5x</span>
+          </div>
+          <div class="diff-card" id="diff-overdrive" onclick="selectDifficulty('overdrive')">
+            <span class="d-icon">🔥</span>
+            <span class="d-name" id="i18nDiff3">EXTREME</span>
+            <span class="d-sub" id="i18nDiff3Sub">Fast · 2.2x</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn-neon-primary" id="i18nStartBtn" onclick="startGame()">
+          IGNITE SPARK & ESCAPE →
+        </button>
+      </div>
+    </div>
+
+    <div class="overlay-screen" id="resultOverlay">
+      <div class="content-container">
+        <div class="reward-showcase">
+          <div class="poster-card">
+            <div class="poster-badge" id="i18nRewardTitle">🎁 YOUR 1-OF-1 ABSTRACT REWARD</div>
+            <img id="generatedArtImg" alt="Abstract Masterpiece" onclick="openZoomPoster()" />
+            <div class="poster-caption" id="posterMetaTag">SCORE: 0 PTS (TAP TO ZOOM)</div>
+          </div>
+
+          <div class="message-card">
+            <div>
+              <div class="msg-tag" id="i18nMsgTag">💬 CURATOR'S MESSAGE TO YOU</div>
+              <div class="msg-quote" id="curatorQuote"></div>
+            </div>
+            <div class="msg-stats" id="resultStatsSummary"></div>
+          </div>
+        </div>
+
+        <div class="leaderboard-box">
+          <div class="lb-header">
+            <span id="i18nLbTitle">🏆 TOP REBEL CREATORS</span>
+            <span id="lbDiffTag">REBEL</span>
+          </div>
+          <div id="leaderboardList"></div>
+          <div class="name-save-row">
+            <input type="text" class="name-input" id="playerAliasInput" maxlength="14" placeholder="Enter your artist name..." />
+            <button type="button" class="btn-mini" id="i18nSaveRankBtn" onclick="savePlayerRank()">POST</button>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn-sub btn-home" id="i18nHomeBtn" onclick="returnToHome()">🏠 HOME</button>
+          <button type="button" class="btn-sub btn-retry" id="i18nRetryBtn" onclick="startGame()">↻ RETRY</button>
+          <button type="button" class="btn-sub btn-save" id="i18nSaveBtn" onclick="downloadPoster()">⬇ SAVE ART</button>
+        </div>
+
+        <a class="btn-neon-primary" id="applyPortalLink" href="./apply.html?source=escape_template_factory">
+          BRING YOUR ART TO REALITY (APPLY) →
+        </a>
+      </div>
+    </div>
+
+    <div id="zoomModal" onclick="this.style.display='none'">
+      <img id="zoomedImg" alt="Full Size Abstract Artwork" />
+      <p style="margin-top:14px; color:var(--cyan-glow); font-size:15px; font-weight:700;">TAP ANYWHERE TO CLOSE</p>
+    </div>
+  </div>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const artCanvas = document.createElement('canvas');
+    artCanvas.width = 600;
+    artCanvas.height = 800;
+    const aCtx = artCanvas.getContext('2d');
+
+    let lang = 'en';
+    let currentDiff = 'rebel';
+
+    const diffConfigs = {
+      chill: { speedMin: 3.0, speedVar: 1.5, spawnRate: 0.85, mult: 1.0, labelEn: "CHILL", labelZh: "輕鬆慢速" },
+      rebel: { speedMin: 5.0, speedVar: 2.6, spawnRate: 0.56, mult: 1.5, labelEn: "REBEL", labelZh: "叛逆標準" },
+      overdrive: { speedMin: 7.4, speedVar: 3.4, spawnRate: 0.38, mult: 2.2, labelEn: "EXTREME", labelZh: "狂暴極限" }
+    };
+
+    const i18n = {
+      en: {
+        navIndex: "🎨 60s Canvas", navEscape: "⚡ Escape Factory", navCapsule: "✉ Time Capsule", navApply: "📝 Apply", langSwitch: "繁中",
+        home: "🏠 HOME",
+        leftPad: "⚡ DASH LEFT",
+        rightPad: "DASH RIGHT ⚡",
+        badge: "PARALLEL UNIVERSE #11 // INTERACTIVE ART",
+        title: 'ESCAPE THE<br><span>TEMPLATE FACTORY</span>',
+        story: 'Break free from algorithm clones and boring templates!<br>Tap Left / Right to <strong style="color:var(--neon-lime);">smash grey blocks</strong>, catch <strong style="color:var(--gold-spark);">Paint Bombs</strong>, and trigger <strong style="color:var(--electric-magenta);">FEVER MODE</strong>.<br>Every move splashes a 1-of-1 abstract artwork onto your reward canvas!',
+        diffLabel: "SELECT DIFFICULTY",
+        diff1: "CHILL", diff1Sub: "Slow · 1.0x",
+        diff2: "REBEL", diff2Sub: "Normal · 1.5x",
+        diff3: "EXTREME", diff3Sub: "Fast · 2.2x",
+        startBtn: "IGNITE SPARK & ESCAPE →",
+        rewardTitle: "🎁 YOUR 1-OF-1 ABSTRACT REWARD",
+        msgTag: "💬 CURATOR'S MESSAGE TO YOU",
+        lbTitle: "🏆 TOP REBEL CREATORS",
+        aliasPh: "Enter your artist name...",
+        saveRank: "POST",
+        retryBtn: "↻ RETRY",
+        saveBtn: "⬇ SAVE ART",
+        applyBtn: "BRING YOUR ART TO REALITY (APPLY) →",
+        blockLabels: ["TEMPLATE", "CLONE #99", "NO SOUL", "COPY-PASTE", "ALGORITHM", "SAME VIBE"],
+        quotes: {
+          high: "“You didn't just escape the factory—you shattered the mold. Galleries are built for rebels like you.”",
+          mid: "“Every collision left a bold stroke of color. Don't let algorithms define your worth—keep creating.”",
+          low: "“Even a single spark refuses to be copied. Step onto the real stage and let the city see your true colors.”"
+        }
+      },
+      zh: {
+        navIndex: "🎨 60秒畫布", navEscape: "⚡ 逃離工廠", navCapsule: "✉ 時間膠囊", navApply: "📝 展覽申請", langSwitch: "EN",
+        home: "🏠 主頁",
+        leftPad: "⚡ 向左噴射",
+        rightPad: "向右噴射 ⚡",
+        badge: "平行宇宙 #11 // 街機藝術實驗",
+        title: '逃離<span>模板工廠</span><br>畫出你的不妥協',
+        story: '打破演算法複製與千篇一律的流水線！<br>點擊左右按鍵<strong style="color:var(--neon-lime);">撞碎灰色模具</strong>，搶奪<strong style="color:var(--gold-spark);">顏料炸彈</strong>觸發<strong style="color:var(--electric-magenta);">全屏暴走</strong>。<br>你的每一次突圍都會潑灑成一幅專屬抽象派藝術獎勵海報！',
+        diffLabel: "選擇挑戰難度",
+        diff1: "輕鬆慢速", diff1Sub: "慢速 · 1.0x",
+        diff2: "叛逆標準", diff2Sub: "標準 · 1.5x",
+        diff3: "狂暴極限", diff3Sub: "極速 · 2.2x",
+        startBtn: "點燃靈感 · 立即突圍 →",
+        rewardTitle: "🎁 你的專屬抽象藝術獎勵海報",
+        msgTag: "💬 策展人給你的共鳴寄語",
+        lbTitle: "🏆 叛逆創作者排行榜",
+        aliasPh: "輸入你的藝名上榜...",
+        saveRank: "上榜",
+        retryBtn: "↻ 再玩一次",
+        saveBtn: "⬇ 保存海報",
+        applyBtn: "帶著作品申請實體展覽 →",
+        blockLabels: ["跟風模板", "流水線#99", "千篇一律", "流量複製", "演算法框", "平庸模具"],
+        quotes: {
+          high: "「你不只是逃出了工廠，而是親手砸碎了平庸的模具。真正的線下展覽舞台，正等著你這樣的原創靈魂。」",
+          mid: "「每一次碰撞都留下了獨一無二的色彩筆觸。別讓演算法定義你的價值，繼續畫出你的不妥協！」",
+          low: "「哪怕是一顆微小的火花，也拒絕被複製貼上。帶著你的真實色彩，走上實體展覽被更多人看見吧！」"
+        }
+      }
+    };
+
+    function applyLang() {
+      const t = i18n[lang];
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+      document.getElementById('navIndex').textContent = t.navIndex;
+      document.getElementById('navEscape').textContent = t.navEscape;
+      document.getElementById('navCapsule').textContent = t.navCapsule;
+      document.getElementById('navApply').textContent = t.navApply;
+      document.getElementById('langSwitch').textContent = t.langSwitch;
+      document.getElementById('leftPadBtn').textContent = t.leftPad;
+      document.getElementById('rightPadBtn').textContent = t.rightPad;
+      document.getElementById('i18nBadge').textContent = t.badge;
+      document.getElementById('i18nTitle').innerHTML = t.title;
+      document.getElementById('i18nStory').innerHTML = t.story;
+      document.getElementById('i18nDiffLabel').textContent = t.diffLabel;
+      document.getElementById('i18nDiff1').textContent = t.diff1;
+      document.getElementById('i18nDiff1Sub').textContent = t.diff1Sub;
+      document.getElementById('i18nDiff2').textContent = t.diff2;
+      document.getElementById('i18nDiff2Sub').textContent = t.diff2Sub;
+      document.getElementById('i18nDiff3').textContent = t.diff3;
+      document.getElementById('i18nDiff3Sub').textContent = t.diff3Sub;
+      document.getElementById('i18nStartBtn').textContent = t.startBtn;
+      document.getElementById('i18nRewardTitle').textContent = t.rewardTitle;
+      document.getElementById('i18nMsgTag').textContent = t.msgTag;
+      document.getElementById('i18nLbTitle').textContent = t.lbTitle;
+      document.getElementById('playerAliasInput').placeholder = t.aliasPh;
+      document.getElementById('i18nSaveRankBtn').textContent = t.saveRank;
+      document.getElementById('i18nHomeBtn').textContent = t.home;
+      document.getElementById('i18nRetryBtn').textContent = t.retryBtn;
+      document.getElementById('i18nSaveBtn').textContent = t.saveBtn;
+      document.getElementById('applyPortalLink').textContent = t.applyBtn;
+      if (!isPlaying && document.getElementById('resultOverlay').style.display === 'flex') {
+        updateResultTexts();
+      }
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'en' ? 'zh' : 'en';
+      applyLang();
+    }
+
+    function selectDifficulty(diff) {
+      currentDiff = diff;
+      document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('active'));
+      document.getElementById('diff-' + diff).classList.add('active');
+    }
+
+    const artPalette = ['#39FF14', '#00F0FF', '#E000FF', '#FFE600', '#FF2A6D', '#FFFFFF'];
+
+    function initAbstractCanvas() {
+      const grad = aCtx.createLinearGradient(0, 0, artCanvas.width, artCanvas.height);
+      grad.addColorStop(0, '#090617');
+      grad.addColorStop(0.5, '#160c36');
+      grad.addColorStop(1, '#071620');
+      aCtx.fillStyle = grad;
+      aCtx.fillRect(0, 0, artCanvas.width, artCanvas.height);
+
+      for (let i = 0; i < 8; i++) {
+        aCtx.save();
+        aCtx.globalAlpha = 0.2;
+        aCtx.fillStyle = artPalette[i % artPalette.length];
+        aCtx.translate(Math.random() * artCanvas.width, Math.random() * artCanvas.height);
+        aCtx.rotate(Math.random() * Math.PI);
+        aCtx.fillRect(-110, -28, 220 + Math.random() * 140, 40 + Math.random() * 55);
+        aCtx.restore();
+      }
+    }
+
+    function paintAbstractGesture(normX, normY, color, intensity = 1) {
+      const ax = normX * artCanvas.width;
+      const ay = normY * artCanvas.height;
+
+      aCtx.save();
+      aCtx.strokeStyle = color;
+      aCtx.lineWidth = (5 + Math.random() * 16) * intensity;
+      aCtx.lineCap = 'round';
+      aCtx.globalAlpha = 0.78;
+      aCtx.shadowColor = color;
+      aCtx.shadowBlur = 18;
+
+      aCtx.beginPath();
+      aCtx.moveTo(ax, ay);
+      aCtx.quadraticCurveTo(
+        ax + (Math.random() - 0.5) * 260,
+        ay + (Math.random() - 0.5) * 260,
+        ax + (Math.random() - 0.5) * 300,
+        ay + (Math.random() - 0.5) * 300
+      );
+      aCtx.stroke();
+
+      aCtx.shadowBlur = 0;
+      const dots = Math.floor(10 * intensity);
+      for (let i = 0; i < dots; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = Math.random() * 110 * intensity;
+        aCtx.globalAlpha = 0.5 + Math.random() * 0.5;
+        aCtx.fillStyle = artPalette[Math.floor(Math.random() * artPalette.length)];
+        aCtx.beginPath();
+        aCtx.arc(ax + Math.cos(ang) * dist, ay + Math.sin(ang) * dist, 2 + Math.random() * 8 * intensity, 0, Math.PI * 2);
+        aCtx.fill();
+      }
+
+      if (intensity >= 1.5) {
+        aCtx.globalAlpha = 0.6;
+        aCtx.fillStyle = color;
+        aCtx.translate(ax, ay);
+        aCtx.rotate(Math.random() * Math.PI);
+        aCtx.fillRect(-55, -14, 110, 28);
+        aCtx.strokeStyle = '#FFFFFF';
+        aCtx.lineWidth = 2.5;
+        aCtx.strokeRect(-65, -22, 130, 44);
+      }
+      aCtx.restore();
+    }
+
+    let isPlaying = false;
+    let gameDuration = 30.0;
+    let timeLeft = 30.0;
+    let lastTimestamp = 0;
+    let score = 0;
+    let combo = 1;
+    let maxCombo = 1;
+    let shields = 3;
+    let feverMeter = 0;
+    let feverActiveTimer = 0;
+    let gridOffsetY = 0;
+    let shakeFrames = 0;
+
+    const player = { x: 270, y: 600, vx: 0, radius: 21, dashTimer: 0, colorIndex: 0, trail: [] };
+    let blocks = [], powerups = [], particles = [], floatingTexts = [];
+    let spawnCooldown = 0, powerupCooldown = 4.2;
+
+    function resizeGameCanvas() {
+      const rect = stage.getBoundingClientRect();
+      canvas.width = Math.max(360, Math.round(rect.width));
+      canvas.height = Math.max(640, Math.round(rect.height));
+      if (!isPlaying) {
+        player.x = canvas.width / 2;
+        player.y = canvas.height - 140;
+      }
+    }
+    window.addEventListener('resize', resizeGameCanvas);
+
+    function returnToHome() {
+      isPlaying = false;
+      document.getElementById('gameHud').style.display = 'none';
+      document.getElementById('touchControls').style.display = 'none';
+      document.getElementById('resultOverlay').style.display = 'none';
+      document.getElementById('startOverlay').style.display = 'flex';
+    }
+
+    function startGame() {
+      resizeGameCanvas();
+      initAbstractCanvas();
+      isPlaying = true;
+      timeLeft = gameDuration;
+      score = 0; combo = 1; maxCombo = 1; shields = 3; feverMeter = 0; feverActiveTimer = 0;
+      blocks = []; powerups = []; particles = []; floatingTexts = [];
+      player.x = canvas.width / 2; player.y = canvas.height - 140; player.vx = 0; player.dashTimer = 0; player.trail = [];
+      lastTimestamp = performance.now();
+
+      document.getElementById('startOverlay').style.display = 'none';
+      document.getElementById('resultOverlay').style.display = 'none';
+      document.getElementById('gameHud').style.display = 'block';
+      document.getElementById('touchControls').style.display = 'grid';
+      updateHud();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function updateHud() {
+      document.getElementById('scoreHud').textContent = `SCORE: ${score.toLocaleString()}`;
+      document.getElementById('comboHud').textContent = feverActiveTimer > 0 ? `🔥 FEVER x${combo}` : `COMBO x${combo}`;
+      document.getElementById('timeHud').textContent = `${timeLeft.toFixed(1)}s`;
+      document.getElementById('shieldHud').textContent = '💎'.repeat(Math.max(0, shields)) + '🖤'.repeat(Math.max(0, 3 - shields));
+      document.getElementById('feverFill').style.width = `${feverActiveTimer > 0 ? (feverActiveTimer / 5) * 100 : feverMeter}%`;
+      document.getElementById('timeFill').style.width = `${((gameDuration - timeLeft) / gameDuration) * 100}%`;
+    }
+
+    function addFloatingText(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function dashDirection(dir) {
+      if (!isPlaying) return;
+      player.vx = dir * Math.max(15, canvas.width * 0.032);
+      player.dashTimer = 0.28;
+      player.colorIndex = (player.colorIndex + 1) % artPalette.length;
+      paintAbstractGesture(player.x / canvas.width, Math.max(0.1, (player.y - 100) / canvas.height), artPalette[player.colorIndex], 1.05);
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (!isPlaying) return;
+      const rect = canvas.getBoundingClientRect();
+      dashDirection((e.clientX - rect.left) < rect.width / 2 ? -1 : 1);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (!isPlaying) return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') dashDirection(-1);
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') dashDirection(1);
+    });
+
+    function spawnBlock() {
+      const cfg = diffConfigs[currentDiff];
+      const labels = i18n[lang].blockLabels;
+      const w = Math.min(220, canvas.width * 0.28) + Math.random() * 60;
+      blocks.push({
+        x: 18 + Math.random() * (canvas.width - w - 36),
+        y: -70, w, h: 54,
+        vy: cfg.speedMin + Math.random() * cfg.speedVar,
+        label: labels[Math.floor(Math.random() * labels.length)]
+      });
+    }
+
+    function spawnPowerup() {
+      const isBomb = Math.random() < 0.65;
+      powerups.push({
+        x: 50 + Math.random() * (canvas.width - 100),
+        y: -40, vy: 4.5,
+        type: isBomb ? 'bomb' : 'shield',
+        icon: isBomb ? '🎨' : '💎'
+      });
+    }
+
+    function triggerBurstParticles(x, y, color, count = 26) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2.5 + Math.random() * 9.5;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 3 + Math.random() * 5.5, color: i % 3 === 0 ? '#FFFFFF' : color, life: 1.0 });
+      }
+    }
+
+    function drawCyberBackground() {
+      ctx.fillStyle = '#070510';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const cfg = diffConfigs[currentDiff];
+      gridOffsetY = (gridOffsetY + cfg.speedMin * 0.75) % 64;
+      ctx.strokeStyle = feverActiveTimer > 0 ? 'rgba(224, 0, 255, 0.28)' : 'rgba(0, 240, 255, 0.16)';
+      ctx.lineWidth = 1;
+      const cols = Math.max(8, Math.floor(canvas.width / 58));
+      for (let i = 0; i <= cols; i++) {
+        const x = (canvas.width / cols) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = gridOffsetY; y < canvas.height; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+    }
+
+    function gameLoop(now) {
+      if (!isPlaying) return;
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+      timeLeft -= dt;
+      if (timeLeft <= 0 || shields <= 0) { timeLeft = Math.max(0, timeLeft); finishGame(); return; }
+      if (feverActiveTimer > 0) { feverActiveTimer -= dt; if (feverActiveTimer <= 0) feverMeter = 0; }
+
+      const cfg = diffConfigs[currentDiff];
+      const activeColor = feverActiveTimer > 0 ? artPalette[Math.floor(now / 80) % artPalette.length] : artPalette[player.colorIndex];
+
+      player.x = Math.max(34, Math.min(canvas.width - 34, player.x + player.vx));
+      player.vx *= 0.89;
+      if (player.dashTimer > 0) player.dashTimer -= dt;
+      player.trail.push({ x: player.x, y: player.y, color: activeColor });
+      if (player.trail.length > 20) player.trail.shift();
+
+      spawnCooldown -= dt;
+      if (spawnCooldown <= 0) { spawnBlock(); spawnCooldown = cfg.spawnRate + Math.random() * 0.22; }
+      powerupCooldown -= dt;
+      if (powerupCooldown <= 0) { spawnPowerup(); powerupCooldown = 5.0 + Math.random() * 2.5; }
+
+      ctx.save();
+      if (shakeFrames > 0) { shakeFrames--; ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12); }
+      drawCyberBackground();
+
+      for (let i = 0; i < player.trail.length; i++) {
+        const pt = player.trail[i];
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = (i / player.trail.length) * 0.55;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y + (player.trail.length - i) * 3, player.radius * (i / player.trail.length), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
+
+      for (let i = powerups.length - 1; i >= 0; i--) {
+        const p = powerups[i]; p.y += p.vy;
+        if (Math.hypot(player.x - p.x, player.y - p.y) < player.radius + 24) {
+          if (p.type === 'bomb') {
+            shakeFrames = 14;
+            const pts = Math.round(350 * cfg.mult);
+            score += pts;
+            addFloatingText(p.x, p.y, `🎨 PAINT BOMB +${pts}!`, '#FFE600');
+            blocks.forEach(b => {
+              const c = artPalette[Math.floor(Math.random() * artPalette.length)];
+              triggerBurstParticles(b.x + b.w / 2, b.y + b.h / 2, c, 18);
+              paintAbstractGesture((b.x + b.w / 2) / canvas.width, Math.max(0.1, b.y / canvas.height), c, 1.85);
+            });
+            blocks = [];
+          } else {
+            shields = Math.min(3, shields + 1);
+            addFloatingText(p.x, p.y, `💎 SHIELD +1!`, '#00F0FF');
+          }
+          powerups.splice(i, 1); continue;
+        }
+        ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.icon, p.x, p.y);
+        if (p.y > canvas.height + 40) powerups.splice(i, 1);
+      }
+
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        const b = blocks[i]; b.y += b.vy;
+        const cx = Math.max(b.x, Math.min(player.x, b.x + b.w));
+        const cy = Math.max(b.y, Math.min(player.y, b.y + b.h));
+        if (Math.hypot(player.x - cx, player.y - cy) < player.radius) {
+          if (player.dashTimer > 0 || feverActiveTimer > 0) {
+            const gain = Math.round(120 * combo * cfg.mult);
+            score += gain; combo++; maxCombo = Math.max(maxCombo, combo); shakeFrames = 8;
+            if (feverActiveTimer <= 0) {
+              feverMeter = Math.min(100, feverMeter + 20);
+              if (feverMeter >= 100) { feverActiveTimer = 5.0; addFloatingText(canvas.width / 2, canvas.height * 0.45, "🔥 OVERDRIVE FEVER! 🔥", "#39FF14"); }
+            }
+            const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+            triggerBurstParticles(bx, by, activeColor, 26);
+            paintAbstractGesture(bx / canvas.width, Math.min(0.92, by / canvas.height), activeColor, 1.7);
+            addFloatingText(bx, by - 16, `+${gain} (x${combo - 1})`, activeColor);
+          } else {
+            shields--; combo = 1; shakeFrames = 14;
+            triggerBurstParticles(player.x, player.y, '#FF2A6D', 26);
+            addFloatingText(player.x, player.y - 25, "⚠️ HIT!", "#FF2A6D");
+          }
+          blocks.splice(i, 1); continue;
+        }
+        ctx.fillStyle = 'rgba(28, 26, 42, 0.94)'; ctx.strokeStyle = feverActiveTimer > 0 ? '#39FF14' : '#827fa3'; ctx.lineWidth = 2.5;
+        ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = '#e0ddf5'; ctx.font = 'bold 16px "Fira Code", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2);
+        if (b.y > canvas.height + 70) blocks.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1.0;
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i]; ft.y -= 1.5; ft.life -= 0.024;
+        if (ft.life <= 0) { floatingTexts.splice(i, 1); continue; }
+        ctx.globalAlpha = ft.life; ctx.fillStyle = ft.color; ctx.font = 'bold 19px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1.0;
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(now * (feverActiveTimer > 0 ? 0.015 : 0.006));
+      ctx.shadowColor = activeColor;
+      ctx.shadowBlur = (player.dashTimer > 0 || feverActiveTimer > 0) ? 34 : 18;
+      ctx.fillStyle = (player.dashTimer > 0 || feverActiveTimer > 0) ? '#FFFFFF' : activeColor;
+      const scaleR = feverActiveTimer > 0 ? 1.35 : 1.0;
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        const r = (k % 2 === 0 ? player.radius + 6 : player.radius * 0.5) * scaleR;
+        const a = (k * Math.PI) / 2;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+      updateHud();
+      requestAnimationFrame(gameLoop);
+    }
+
+    const defaultLeaderboard = [
+      { name: "KAI_07.ART", score: 4850, diff: "EXTREME" },
+      { name: "NEO_INK", score: 3420, diff: "REBEL" },
+      { name: "PIXEL_GIRL", score: 2180, diff: "REBEL" },
+      { name: "SONIC_VOID", score: 1350, diff: "CHILL" }
+    ];
+
+    function getLeaderboard() {
+      try { const s = localStorage.getItem('exp11_escape_lb'); if (s) return JSON.parse(s); } catch (_) {}
+      return [...defaultLeaderboard];
+    }
+
+    function renderLeaderboard(highlightName = "") {
+      const list = getLeaderboard().sort((a, b) => b.score - a.score);
+      document.getElementById('leaderboardList').innerHTML = list.slice(0, 5).map((item, idx) => {
+        const isMe = item.isCurrent || (highlightName && item.name === highlightName);
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        return `<div class="lb-row ${isMe ? 'me' : ''}"><span>${medal} ${item.name} <small style="opacity:0.75;">[${item.diff}]</small></span><span>${item.score.toLocaleString()} PTS</span></div>`;
+      }).join('');
+    }
+
+    function savePlayerRank() {
+      const rawName = (document.getElementById('playerAliasInput').value || "").trim();
+      const artistName = rawName ? rawName.toUpperCase() : "REBEL_#0011";
+      const list = getLeaderboard().filter(i => !i.isCurrent);
+      list.push({ name: artistName, score, diff: diffConfigs[currentDiff].labelEn, isCurrent: true });
+      list.sort((a, b) => b.score - a.score);
+      try { localStorage.setItem('exp11_escape_lb', JSON.stringify(list.slice(0, 10))); } catch (_) {}
+      renderLeaderboard(artistName);
+    }
+
+    function updateResultTexts() {
+      const t = i18n[lang];
+      document.getElementById('curatorQuote').textContent = score >= 2800 ? t.quotes.high : score >= 1200 ? t.quotes.mid : t.quotes.low;
+      document.getElementById('resultStatsSummary').textContent = `SCORE: ${score.toLocaleString()} | MAX COMBO: x${maxCombo}`;
+      document.getElementById('lbDiffTag').textContent = lang === 'en' ? diffConfigs[currentDiff].labelEn : diffConfigs[currentDiff].labelZh;
+    }
+
+    function finishGame() {
+      isPlaying = false;
+      aCtx.strokeStyle = '#00F0FF'; aCtx.lineWidth = 10; aCtx.strokeRect(18, 18, artCanvas.width - 36, artCanvas.height - 36);
+      aCtx.fillStyle = 'rgba(7, 5, 16, 0.88)'; aCtx.fillRect(28, artCanvas.height - 104, artCanvas.width - 56, 76);
+      aCtx.fillStyle = '#39FF14'; aCtx.font = 'bold 20px "Fira Code", monospace'; aCtx.textAlign = 'left';
+      aCtx.fillText('ORIGINAL DNA // NO TEMPLATES', 46, artCanvas.height - 68);
+      aCtx.fillStyle = '#00F0FF'; aCtx.font = 'bold 16px "Fira Code", monospace';
+      aCtx.fillText(`SCORE: ${score.toLocaleString()}  |  MAX COMBO: x${maxCombo}`, 46, artCanvas.height - 42);
+
+      const url = artCanvas.toDataURL('image/png');
+      document.getElementById('generatedArtImg').src = url;
+      document.getElementById('zoomedImg').src = url;
+      document.getElementById('posterMetaTag').textContent = `SCORE: ${score.toLocaleString()} PTS (TAP TO ZOOM)`;
+      document.getElementById('applyPortalLink').href = `./apply.html?source=escape_template_factory&views=${Math.max(1200, score)}`;
+
+      const tempList = getLeaderboard().filter(i => !i.isCurrent);
+      tempList.push({ name: "YOU (UNSAVED)", score, diff: diffConfigs[currentDiff].labelEn, isCurrent: true });
+      tempList.sort((a, b) => b.score - a.score);
+      document.getElementById('leaderboardList').innerHTML = tempList.slice(0, 5).map((item, idx) => {
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        return `<div class="lb-row ${item.isCurrent ? 'me' : ''}"><span>${medal} ${item.name} <small style="opacity:0.75;">[${item.diff}]</small></span><span>${item.score.toLocaleString()} PTS</span></div>`;
+      }).join('');
+
+      updateResultTexts();
+      document.getElementById('gameHud').style.display = 'none';
+      document.getElementById('touchControls').style.display = 'none';
+      document.getElementById('resultOverlay').style.display = 'flex';
+    }
+
+    function openZoomPoster() { document.getElementById('zoomModal').style.display = 'flex'; }
+    function downloadPoster() {
+      const a = document.createElement('a');
+      a.download = `Abstract_Escape_Art_${score}.png`;
+      a.href = artCanvas.toDataURL('image/png');
+      a.click();
+    }
+
+    resizeGameCanvas();
+    drawCyberBackground();
+    applyLang();
+  </script>
+</body>
+</html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Exhibition Application | Parallel Universe #11</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;700&family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon-lime: #39FF14;
+      --electric-magenta: #E000FF;
+      --cyber-purple: #7000FF;
+      --cyan-glow: #00F0FF;
+      --gold-spark: #FFE600;
+      --bg-dark: #070510;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: #04030b;
+      background-image:
+        radial-gradient(circle at 15% 18%, rgba(224, 0, 255, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(0, 240, 255, 0.24), transparent 45%),
+        radial-gradient(circle at 50% 88%, rgba(57, 255, 20, 0.16), transparent 50%);
+      color: #fff;
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+    }
+
+    .pu11-hub-nav {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100vw - 20px), 900px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(12, 10, 26, 0.92);
+      border: 1.5px solid rgba(0, 240, 255, 0.55);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pu11-hub-nav::-webkit-scrollbar { display: none; }
+    .pu11-hub-links { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .pu11-hub-link, .pu11-hub-lang {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      color: #e8e6f8;
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: transparent;
+    }
+    .pu11-hub-link.is-current { background: linear-gradient(90deg, var(--neon-lime), var(--cyan-glow)); color: #070510; border-color: #fff; }
+    .pu11-hub-apply {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      background: linear-gradient(90deg, var(--electric-magenta), var(--cyber-purple));
+      color: #fff;
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 160, 255, 0.65);
+    }
+    .pu11-hub-apply.is-current { background: var(--neon-lime); color: #070510; }
+    .pu11-hub-lang { border-color: var(--gold-spark); color: var(--gold-spark); }
+
+    .page-wrap {
+      width: min(100vw, 940px);
+      min-height: 100dvh;
+      padding: 76px 18px 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-banner {
+      position: relative;
+      background:
+        linear-gradient(135deg, rgba(16, 10, 40, 0.86), rgba(9, 18, 34, 0.9)),
+        url('./bg-result.jpg') center/cover no-repeat;
+      border: 2px solid var(--cyan-glow);
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: 0 0 38px rgba(112, 0, 255, 0.45);
+      overflow: hidden;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(57, 255, 20, 0.15);
+      border: 1.5px solid var(--neon-lime);
+      color: var(--neon-lime);
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .hero-banner h1 {
+      font-size: clamp(26px, 4.8vw, 42px);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 10px;
+      text-shadow: 0 0 24px rgba(224, 0, 255, 0.75);
+    }
+
+    .hero-banner h1 span { color: var(--cyan-glow); }
+    .hero-banner p { color: #e8e5fa; font-size: clamp(14.5px, 2.1vw, 17px); line-height: 1.6; max-width: 720px; }
+
+    .layout-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 760px) {
+      .layout-split { grid-template-columns: 1.35fr 0.95fr; align-items: start; }
+    }
+
+    .glass-card {
+      background: rgba(15, 11, 36, 0.9);
+      border: 1.5px solid rgba(0, 240, 255, 0.42);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(8px);
+    }
+
+    .card-title {
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--neon-lime);
+      margin-bottom: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .medium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .medium-card {
+      background: rgba(9, 7, 22, 0.88);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .medium-card .m-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+    .medium-card .m-name { font-size: 13px; font-weight: 700; }
+    .medium-card.active {
+      border-color: var(--electric-magenta);
+      background: rgba(224, 0, 255, 0.16);
+      box-shadow: 0 0 16px rgba(224, 0, 255, 0.4);
+    }
+
+    .field-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13.5px; font-weight: 700; color: var(--cyan-glow); margin-bottom: 6px; }
+
+    input, textarea {
+      width: 100%;
+      background: rgba(7, 5, 18, 0.9);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      border-radius: 11px;
+      padding: 11px 13px;
+      color: #fff;
+      font-family: 'Space Grotesk', 'Noto Sans TC', sans-serif;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, textarea:focus { border-color: var(--neon-lime); box-shadow: 0 0 12px rgba(57, 255, 20, 0.25); }
+
+    .btn-submit {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 999px;
+      border: 2px solid var(--cyan-glow);
+      background: linear-gradient(90deg, var(--neon-lime) 0%, #9dff6e 48%, var(--cyan-glow) 100%);
+      color: #070510;
+      font-weight: 900;
+      font-size: 17px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(57, 255, 20, 0.65);
+    }
+
+    /* 右側即時策展名片預覽 */
+    .pass-preview {
+      background: linear-gradient(160deg, rgba(28, 14, 58, 0.95), rgba(8, 20, 36, 0.95));
+      border: 2px solid var(--electric-magenta);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 30px rgba(224, 0, 255, 0.35);
+    }
+
+    .pass-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Fira Code', monospace;
+      font-size: 12px;
+      color: var(--gold-spark);
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .pass-artist { font-size: 22px; font-weight: 900; color: #fff; margin-bottom: 4px; }
+    .pass-medium-tag { display: inline-block; background: rgba(0, 240, 255, 0.16); border: 1px solid var(--cyan-glow); color: var(--cyan-glow); font-family: 'Fira Code', monospace; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; }
+    .pass-note { font-size: 14.5px; line-height: 1.55; color: #e5e2f7; background: rgba(0, 0, 0, 0.32); padding: 12px; border-radius: 10px; min-height: 76px; }
+
+    .success-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(57, 255, 20, 0.15);
+      border: 1.5px solid var(--neon-lime);
+      color: var(--neon-lime);
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="pu11-hub-nav" aria-label="Main Navigation">
+    <div class="pu11-hub-links">
+      <a class="pu11-hub-link" href="./index.html" id="navIndex">🎨 60s Canvas</a>
+      <a class="pu11-hub-link" href="./escape.html" id="navEscape">⚡ Escape Factory</a>
+      <a class="pu11-hub-link" href="./capsule.html" id="navCapsule">✉ Time Capsule</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <a class="pu11-hub-apply is-current" href="./apply.html" id="navApply">📝 Apply</a>
+      <button type="button" class="pu11-hub-lang" id="langSwitch" onclick="toggleLanguage()">繁中</button>
+    </div>
+  </nav>
+
+  <div class="page-wrap">
+    <div class="hero-banner">
+      <div class="hero-badge" id="heroBadge">PARALLEL UNIVERSE #11 // CURATORIAL SUBMISSION</div>
+      <h1 id="heroTitle">Bring Your <span>Original Voice</span> to the Exhibition</h1>
+      <p id="heroDesc">
+        Played the 60s Canvas, escaped the Template Factory, or sealed a Time Capsule? Submit your work here—or jump back to any experience anytime using the top bar.
+      </p>
+    </div>
+
+    <div class="layout-split">
+      <form class="glass-card" id="applyForm" onsubmit="handleSubmit(event)">
+        <div class="card-title" id="stepMediumTitle">01 // SELECT CREATIVE MEDIUM</div>
+        <div class="medium-grid" id="mediumGroup">
+          <div class="medium-card active" data-val="Visual & Illustration" onclick="pickMedium(this)">
+            <span class="m-icon">🎨</span>
+            <div class="m-name" id="m1">Visual Art</div>
+          </div>
+          <div class="medium-card" data-val="Video & Sound" onclick="pickMedium(this)">
+            <span class="m-icon">🎬</span>
+            <div class="m-name" id="m2">Video & Audio</div>
+          </div>
+          <div class="medium-card" data-val="Interactive & Game" onclick="pickMedium(this)">
+            <span class="m-icon">⚡</span>
+            <div class="m-name" id="m3">Interactive</div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label id="lblName" for="artistName">Creator / Artist Name</label>
+          <input id="artistName" type="text" required oninput="syncPreview()" />
+        </div>
+
+        <div class="field-group">
+          <label id="lblEmail" for="artistEmail">Contact Email</label>
+          <input id="artistEmail" type="email" required />
+        </div>
+
+        <div class="field-group">
+          <label id="lblLink" for="workLink">Portfolio / Artwork URL (Optional)</label>
+          <input id="workLink" type="url" placeholder="https://..." />
+        </div>
+
+        <div class="field-group">
+          <label id="lblConcept" for="workConcept">Artist Statement / Concept</label>
+          <textarea id="workConcept" rows="3" oninput="syncPreview()"></textarea>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnSubmit">Submit Exhibition Application →</button>
+        <div class="success-banner" id="successMsg"></div>
+      </form>
+
+      <aside class="pass-preview">
+        <div class="pass-top">
+          <span>CREATOR PASS #11</span>
+          <span id="sourceTag">SOURCE: DIRECT</span>
+        </div>
+        <div class="pass-artist" id="prevArtist">ORIGINAL CREATOR</div>
+        <div class="pass-medium-tag" id="prevMedium">Visual & Illustration</div>
+        <div class="pass-note" id="prevNote">Your concept preview will appear live here as you type...</div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    let lang = 'en';
+    let selectedMedium = 'Visual & Illustration';
+
+    const params = new URLSearchParams(window.location.search);
+    const srcParam = params.get('source');
+    if (srcParam) {
+      document.getElementById('sourceTag').textContent = `FROM: ${srcParam.toUpperCase()}`;
+    }
+
+    const dict = {
+      en: {
+        navIndex: "🎨 60s Canvas", navEscape: "⚡ Escape Factory", navCapsule: "✉ Time Capsule", navApply: "📝 Apply", langSwitch: "繁中",
+        heroBadge: "PARALLEL UNIVERSE #11 // CURATORIAL SUBMISSION",
+        heroTitle: 'Bring Your <span>Original Voice</span> to the Exhibition',
+        heroDesc: "Played the 60s Canvas, escaped the Template Factory, or sealed a Time Capsule? Submit your work here—or jump back to any experience anytime using the top bar.",
+        stepMediumTitle: "01 // SELECT CREATIVE MEDIUM",
+        m1: "Visual Art", m2: "Video & Audio", m3: "Interactive",
+        lblName: "Creator / Artist Name", phName: "e.g. Li Yan",
+        lblEmail: "Contact Email", phEmail: "creator@example.com",
+        lblLink: "Portfolio / Artwork URL (Optional)",
+        lblConcept: "Artist Statement / Concept", phConcept: "Share what makes your work distinct from templates...",
+        btnSubmit: "Submit Exhibition Application →",
+        defaultArtist: "ORIGINAL CREATOR",
+        defaultNote: "Your concept preview will appear live here as you type...",
+        doneText: "✓ Application saved! You can still switch between all three interactive experiences anytime."
+      },
+      zh: {
+        navIndex: "🎨 60秒畫布", navEscape: "⚡ 逃離工廠", navCapsule: "✉ 時間膠囊", navApply: "📝 展覽申請", langSwitch: "EN",
+        heroBadge: "平行宇宙 #11 // 原創參展徵件",
+        heroTitle: '帶著你的<span>原創靈魂</span>走進展覽',
+        heroDesc: "剛玩完 60 秒畫布、逃離模板工廠，或封存了時間膠囊？在這裡提交你的作品，也能隨時點上方切換回任一互動體驗。",
+        stepMediumTitle: "01 // 選擇你的創作媒介",
+        m1: "視覺插畫", m2: "影像聲音", m3: "互動遊戲",
+        lblName: "創作者／藝名", phName: "例如：Yan",
+        lblEmail: "聯絡電郵", phEmail: "creator@example.com",
+        lblLink: "作品集／作品連結（選填）",
+        lblConcept: "創作理念簡述", phConcept: "分享你的作品如何跳脫制式模板...",
+        btnSubmit: "送出展覽參展申請 →",
+        defaultArtist: "原創創作者",
+        defaultNote: "輸入創作理念時，這裡會即時顯示你的策展名片預覽...",
+        doneText: "✓ 申請資料已記錄！你仍可隨時點擊上方按鈕切換其他互動頁面。"
+      }
+    };
+
+    function pickMedium(el) {
+      document.querySelectorAll('#mediumGroup .medium-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      selectedMedium = el.dataset.val;
+      syncPreview();
+    }
+
+    function syncPreview() {
+      const t = dict[lang];
+      const nameVal = document.getElementById('artistName').value.trim();
+      const noteVal = document.getElementById('workConcept').value.trim();
+      document.getElementById('prevArtist').textContent = nameVal || t.defaultArtist;
+      document.getElementById('prevMedium').textContent = selectedMedium;
+      document.getElementById('prevNote').textContent = noteVal || t.defaultNote;
+    }
+
+    function applyLang() {
+      const t = dict[lang];
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+      ['navIndex','navEscape','navCapsule','navApply','langSwitch','heroBadge','heroDesc','stepMediumTitle','m1','m2','m3','lblName','lblEmail','lblLink','lblConcept','btnSubmit'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      document.getElementById('heroTitle').innerHTML = t.heroTitle;
+      document.getElementById('artistName').placeholder = t.phName;
+      document.getElementById('artistEmail').placeholder = t.phEmail;
+      document.getElementById('workConcept').placeholder = t.phConcept;
+      syncPreview();
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'en' ? 'zh' : 'en';
+      applyLang();
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      const box = document.getElementById('successMsg');
+      box.textContent = dict[lang].doneText;
+      box.style.display = 'block';
+    }
+
+    applyLang();
+  </script>
+</body>
+</html>

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Capsule #11 | Handwritten Time Capsule</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fira+Code:wght@500;700&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper-bg: #f6f0e2;
+      --paper-card: #fffdf8;
+      --paper-line: rgba(139, 115, 85, 0.16);
+      --ink-dark: #2c241d;
+      --ink-muted: #6e6153;
+      --stamp-red: #b83b2b;
+      --stamp-teal: #2d6a64;
+      --stamp-amber: #b3741e;
+      --backdrop-dark: #1c1815;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--backdrop-dark);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(179, 116, 30, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(45, 106, 100, 0.14), transparent 45%);
+      color: var(--ink-dark);
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+    }
+
+    /* 四頁互通 + 語言切換導覽列 */
+    .pu11-hub-nav {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(calc(100vw - 20px), 900px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.94);
+      border: 1.5px solid var(--ink-dark);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .pu11-hub-nav::-webkit-scrollbar { display: none; }
+    .pu11-hub-links { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .pu11-hub-link, .pu11-hub-lang {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      color: var(--ink-dark);
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      cursor: pointer;
+      background: transparent;
+    }
+    .pu11-hub-link.is-current { background: var(--stamp-teal); color: #fffdf8; }
+    .pu11-hub-apply {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      background: var(--stamp-red);
+      color: #fffdf8;
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(11px, 1.7vw, 13px);
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pu11-hub-lang { border-color: var(--stamp-amber); color: var(--stamp-amber); }
+
+    .letter-stage {
+      position: relative;
+      width: min(100vw, 840px);
+      min-height: 100dvh;
+      background-color: var(--paper-bg);
+      background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, var(--paper-line) 32px);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+      padding: 74px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container { width: 100%; max-width: 650px; display: flex; flex-direction: column; gap: 18px; z-index: 5; }
+    .letter-header { text-align: center; padding: 8px 6px 4px; }
+
+    .postmark-tag {
+      display: inline-block;
+      font-family: 'Fira Code', monospace;
+      font-size: clamp(11px, 1.7vw, 12.5px);
+      letter-spacing: 0.08em;
+      color: var(--stamp-red);
+      border: 1.5px dashed var(--stamp-red);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(184, 59, 43, 0.06);
+      margin-bottom: 10px;
+    }
+
+    h1.letter-title { font-size: clamp(25px, 4.6vw, 36px); font-weight: 700; line-height: 1.25; color: var(--ink-dark); margin-bottom: 8px; }
+    h1.letter-title em { font-style: normal; color: var(--stamp-teal); border-bottom: 2px solid rgba(45, 106, 100, 0.35); padding-bottom: 1px; }
+    .letter-subtitle { font-size: clamp(14.5px, 2.1vw, 16.5px); color: var(--ink-muted); line-height: 1.6; }
+
+    .paper-card {
+      position: relative;
+      background: var(--paper-card);
+      border: 1.5px solid rgba(110, 97, 83, 0.35);
+      border-radius: 14px;
+      padding: 18px 18px 20px;
+      box-shadow: 0 8px 24px rgba(44, 36, 29, 0.08), inset 0 0 35px rgba(214, 194, 162, 0.22);
+    }
+
+    .section-label {
+      font-family: 'Fira Code', 'Noto Sans TC', sans-serif;
+      font-size: clamp(12.5px, 1.9vw, 14px);
+      font-weight: 700;
+      color: var(--stamp-teal);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .encouragement-box {
+      background: linear-gradient(135deg, #fffaf0 0%, #f6efe0 100%);
+      border: 1.5px solid rgba(179, 116, 30, 0.45);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 8px;
+    }
+
+    .enc-quote { font-size: clamp(15.5px, 2.2vw, 17.5px); line-height: 1.65; color: var(--ink-dark); min-height: 54px; padding: 6px 0; }
+
+    .enc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(110, 97, 83, 0.3);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .btn-draw {
+      background: var(--stamp-amber);
+      color: #fffdf8;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #7d4f11;
+    }
+
+    .btn-adopt {
+      background: transparent;
+      border: 1px solid var(--stamp-teal);
+      color: var(--stamp-teal);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip-btn {
+      background: #f4ede0;
+      border: 1px solid rgba(110, 97, 83, 0.35);
+      color: var(--ink-dark);
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      font-size: clamp(12.5px, 1.8vw, 13.5px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip-btn:hover, .chip-btn:active { background: #e8dcc6; border-color: var(--stamp-red); color: var(--stamp-red); }
+
+    textarea.hand-letter {
+      width: 100%;
+      min-height: 132px;
+      background-color: #fffefa;
+      background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(139, 115, 85, 0.14) 32px);
+      border: 1.5px solid rgba(110, 97, 83, 0.4);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--ink-dark);
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      font-size: clamp(16px, 2.3vw, 18px);
+      line-height: 32px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .meta-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 13.5px; color: var(--ink-muted); }
+    .sign-input {
+      background: #fffefa;
+      border: none;
+      border-bottom: 1.5px solid rgba(110, 97, 83, 0.55);
+      padding: 5px 8px;
+      color: var(--ink-dark);
+      font-family: 'Caveat', 'LXGW WenKai TC', cursive;
+      font-size: 18px;
+      width: 195px;
+      outline: none;
+    }
+
+    .stamp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 540px) { .stamp-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .stamp-option { background: #faf5ea; border: 1.5px solid rgba(110, 97, 83, 0.28); border-radius: 10px; padding: 11px 8px; text-align: center; cursor: pointer; }
+    .stamp-option .s-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+    .stamp-option .s-name { font-size: 14px; font-weight: 700; color: var(--ink-dark); }
+    .stamp-option .s-sub { font-family: 'Fira Code', monospace; font-size: 10.5px; color: var(--ink-muted); }
+    .stamp-option.active { background: #fffdf8; border: 2px solid var(--stamp-red); box-shadow: 3px 3px 0 rgba(184, 59, 43, 0.22); }
+
+    .time-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .time-btn { background: #faf5ea; border: 1.5px solid rgba(110, 97, 83, 0.3); border-radius: 9px; padding: 10px 8px; text-align: center; font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif; font-size: 14px; font-weight: 700; color: var(--ink-dark); cursor: pointer; }
+    .time-btn.active { background: #eaf3f2; border-color: var(--stamp-teal); color: var(--stamp-teal); }
+
+    .btn-seal-letter {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 12px;
+      border: 2px solid var(--ink-dark);
+      background: var(--stamp-red);
+      color: #fffdf8;
+      font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif;
+      font-size: clamp(16px, 2.4vw, 19px);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink-dark);
+    }
+
+    #sealedView { display: none; flex-direction: column; gap: 16px; }
+    .sealed-banner { background: var(--paper-card); border: 1.5px solid var(--stamp-teal); border-radius: 12px; padding: 14px 16px; text-align: center; }
+
+    #receiptCanvas { width: 100%; max-width: 480px; aspect-ratio: 3 / 4; border-radius: 10px; border: 1.5px solid rgba(110, 97, 83, 0.45); box-shadow: 0 12px 28px rgba(44, 36, 29, 0.18); display: block; margin: 0 auto; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sub-action { padding: 12px 10px; border-radius: 10px; font-family: 'LXGW WenKai TC', 'Noto Sans TC', sans-serif; font-size: 14.5px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+    .btn-save-img { background: var(--stamp-teal); border: 1.5px solid var(--stamp-teal); color: #fffdf8; }
+    .btn-rewrite { background: var(--paper-card); border: 1.5px solid var(--ink-dark); color: var(--ink-dark); }
+    .btn-to-apply { grid-column: 1 / -1; background: var(--ink-dark); border: 1.5px solid var(--ink-dark); color: #f6f0e2; font-size: 15.5px; padding: 14px 12px; }
+
+    .archive-item { background: #faf5ea; border-left: 3px solid var(--stamp-red); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; line-height: 1.55; }
+    .archive-meta { font-family: 'Fira Code', monospace; font-size: 11px; color: var(--ink-muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <nav class="pu11-hub-nav" aria-label="Main Navigation">
+    <div class="pu11-hub-links">
+      <a class="pu11-hub-link" href="./index.html" id="navIndex">🎨 60s Canvas</a>
+      <a class="pu11-hub-link" href="./escape.html" id="navEscape">⚡ Escape Factory</a>
+      <a class="pu11-hub-link is-current" href="./capsule.html" id="navCapsule">✉ Time Capsule</a>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <a class="pu11-hub-apply" href="./apply.html" id="navApply">📝 Apply</a>
+      <button type="button" class="pu11-hub-lang" id="langSwitch" onclick="toggleLanguage()">繁中</button>
+    </div>
+  </nav>
+
+  <div class="letter-stage">
+    <div class="container">
+      <div class="letter-header">
+        <div class="postmark-tag" id="postmarkTag">PARALLEL UNIVERSE #11 // HANDWRITTEN CAPSULE</div>
+        <h1 class="letter-title" id="letterTitle">Letter to Your <em>Future Self</em> Still Creating</h1>
+        <p class="letter-subtitle" id="letterSub">Pick a stamp, write your honest note, or draw an anonymous encouragement card first.</p>
+      </div>
+
+      <div class="paper-card">
+        <div class="section-label">
+          <span id="encTitle">💌 ANONYMOUS ENCOURAGEMENT CARDS</span>
+          <span id="encCounter" style="font-size:11.5px; color:var(--ink-muted);">CARD #01</span>
+        </div>
+        <div class="encouragement-box">
+          <div class="enc-quote" id="encQuoteText"></div>
+          <div class="enc-footer">
+            <span id="encAuthorTag"></span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-adopt" id="btnAdopt" onclick="adoptEncouragement()">Adopt Note</button>
+              <button type="button" class="btn-draw" id="btnDraw" onclick="drawRandomEncouragement()">🎲 Draw Card</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="composeView" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="paper-card">
+          <div class="section-label">
+            <span id="writeStepTitle">✒️ WRITE YOUR HANDWRITTEN NOTE</span>
+            <span id="charCount" style="color:var(--ink-muted); font-size:12px;">0 / 120</span>
+          </div>
+
+          <div class="prompt-chips">
+            <button type="button" class="chip-btn" id="chip1" onclick="insertPrompt(this.dataset.val)" data-val="Even when only a few people notice right now, don't turn down your own voice.">+ Keep Your Voice Loud</button>
+            <button type="button" class="chip-btn" id="chip2" onclick="insertPrompt(this.dataset.val)" data-val="Six months from now, I hope I still dare to make unforgettable experiments.">+ Dare to Experiment</button>
+            <button type="button" class="chip-btn" id="chip3" onclick="insertPrompt(this.dataset.val)" data-val="Imperfect drafts are proof you are alive—finish first, polish later.">+ Drafts Are Proof</button>
+            <button type="button" class="chip-btn" id="chip4" onclick="insertPrompt(this.dataset.val)" data-val="Stay curious and never become the assembly-line template you dislike.">+ Reject Templates</button>
+          </div>
+
+          <textarea class="hand-letter" id="capsuleText" maxlength="120"></textarea>
+
+          <div class="meta-row">
+            <span id="signLabel">Signature / Alias (Optional)</span>
+            <input type="text" class="sign-input" id="authorAlias" maxlength="16" placeholder="e.g. Night Editor / Yan" />
+          </div>
+        </div>
+
+        <div class="paper-card">
+          <div class="section-label" id="stampStepTitle">📮 CHOOSE A WAX / POSTMARK SEAL</div>
+          <div class="stamp-grid" id="stampGroup">
+            <div class="stamp-option active" data-badge="🏮 Vermilion Seal" data-color="#b83b2b" onclick="pickStamp(this)">
+              <span class="s-icon">🏮</span>
+              <div class="s-name">Vermilion</div>
+              <div class="s-sub">WARM SEAL</div>
+            </div>
+            <div class="stamp-option" data-badge="🌿 Moss Calm" data-color="#2d6a64" onclick="pickStamp(this)">
+              <span class="s-icon">🌿</span>
+              <div class="s-name">Moss Calm</div>
+              <div class="s-sub">QUIET PULSE</div>
+            </div>
+            <div class="stamp-option" data-badge="🕯️ Amber Glow" data-color="#b3741e" onclick="pickStamp(this)">
+              <span class="s-icon">🕯️</span>
+              <div class="s-name">Amber Glow</div>
+              <div class="s-sub">LANTERN</div>
+            </div>
+            <div class="stamp-option" data-badge="🖋️ Ink Margin" data-color="#3a335c" onclick="pickStamp(this)">
+              <span class="s-icon">🖋️</span>
+              <div class="s-name">Ink Margin</div>
+              <div class="s-sub">INK NOTE</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper-card">
+          <div class="section-label" id="timeStepTitle">⏳ UNLOCK TIMELINE</div>
+          <div class="time-row" id="timeGroup">
+            <div class="time-btn" data-months="3" onclick="pickTime(this)">3 Months</div>
+            <div class="time-btn active" data-months="6" onclick="pickTime(this)">6 Months</div>
+            <div class="time-btn" data-months="12" onclick="pickTime(this)">1 Year</div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-seal-letter" id="btnSealLetter" onclick="sealCapsule()">
+          ✉ Seal Letter & Generate Card →
+        </button>
+      </div>
+
+      <div id="sealedView">
+        <div class="sealed-banner">
+          <div id="sealedHeading" style="font-size:18px; font-weight:700; color:var(--stamp-teal); margin-bottom:4px;">
+            ✓ Letter Sealed in Capsule Mailbox
+          </div>
+          <div id="unlockDateDesc" style="font-family:'Fira Code',monospace; font-size:12.5px; color:var(--ink-muted);"></div>
+        </div>
+
+        <canvas id="receiptCanvas" width="720" height="960"></canvas>
+
+        <div class="action-grid">
+          <button type="button" class="sub-action btn-save-img" id="btnSaveImg" onclick="downloadReceipt()">⬇ Save Card PNG</button>
+          <button type="button" class="sub-action btn-rewrite" id="btnRewrite" onclick="resetCompose()">✎ Write Again</button>
+          <a class="sub-action btn-to-apply" id="applyLink" href="./apply.html?source=handwritten_capsule_11">
+            Bring This Intention to Exhibition Application →
+          </a>
+        </div>
+      </div>
+
+      <div class="paper-card" id="archiveCard" style="display:none;">
+        <div class="section-label">
+          <span id="archiveTitle">🗂 LOCAL CAPSULE ARCHIVE</span>
+          <span style="font-size:11px; color:var(--ink-muted);">LOCAL SAVED</span>
+        </div>
+        <div id="archiveList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let lang = 'en';
+
+    const encBank = {
+      en: [
+        { quote: "Even drawing one line or cutting ten seconds of footage moves your voice forward.", author: "— Late-night Illustrator" },
+        { quote: "Quiet drafts with zero likes still train your eye for what matters.", author: "— Independent Filmmaker" },
+        { quote: "Keep your oddness and honesty; mass templates cannot copy that.", author: "— PU#11 Creator" },
+        { quote: "Step outside when stuck—ideas arrive when you allow space.", author: "— Sound & Visual Artist" }
+      ],
+      zh: [
+        { quote: "就算今天只畫出一條線、剪好十秒畫面，也已經更靠近自己的作品了。", author: "—— 某位熬夜改稿的創作者" },
+        { quote: "那些沒人按讚的深夜草稿，其實都在幫你練出只屬於你的眼光。", author: "—— 獨立影像創作者" },
+        { quote: "保留一點怪與真實，那往往是原創最珍貴的地方。", author: "—— 平行宇宙 #11 旅人" },
+        { quote: "卡住的時候去走走、聽首歌，靈感是被允許冒出來的。", author: "—— 聲音與視覺創作者" }
+      ]
+    };
+
+    const uiText = {
+      en: {
+        navIndex: "🎨 60s Canvas", navEscape: "⚡ Escape Factory", navCapsule: "✉ Time Capsule", navApply: "📝 Apply", langSwitch: "繁中",
+        postmarkTag: "PARALLEL UNIVERSE #11 // HANDWRITTEN CAPSULE",
+        letterTitle: 'Letter to Your <em>Future Self</em> Still Creating',
+        letterSub: "Pick a stamp, write your honest note, or draw an anonymous encouragement card first.",
+        encTitle: "💌 ANONYMOUS ENCOURAGEMENT CARDS",
+        btnAdopt: "Adopt Note", btnDraw: "🎲 Draw Card",
+        writeStepTitle: "✒️ WRITE YOUR HANDWRITTEN NOTE",
+        placeholder: "Dear future me, write what you want to hold onto or finish...",
+        signLabel: "Signature / Alias (Optional)",
+        stampStepTitle: "📮 CHOOSE A WAX / POSTMARK SEAL",
+        timeStepTitle: "⏳ UNLOCK TIMELINE",
+        btnSealLetter: "✉ Seal Letter & Generate Card →",
+        sealedHeading: "✓ Letter Sealed in Capsule Mailbox",
+        btnSaveImg: "⬇ Save Card PNG", btnRewrite: "✎ Write Again",
+        applyLink: "Bring This Intention to Exhibition Application →",
+        archiveTitle: "🗂 LOCAL CAPSULE ARCHIVE"
+      },
+      zh: {
+        navIndex: "🎨 60秒畫布", navEscape: "⚡ 逃離工廠", navCapsule: "✉ 時間膠囊", navApply: "📝 展覽申請", langSwitch: "EN",
+        postmarkTag: "平行宇宙 #11 // 手寫時間膠囊",
+        letterTitle: '寫給<em>半年後</em>還在創作的自己',
+        letterSub: "挑一張信紙、寫下此刻的真心話，或先抽一封別人的匿名鼓勵，把這份溫度封存起來。",
+        encTitle: "💌 匿名鼓勵卡信箱（來自其他創作者）",
+        btnAdopt: "引用這句話", btnDraw: "🎲 隨機抽一封",
+        writeStepTitle: "✒️ 寫給未來的手寫信箋",
+        placeholder: "親愛的未來的我，寫下你現在的想法、想守住的熱愛，或想完成的一件作品...",
+        signLabel: "署名字號（選填）",
+        stampStepTitle: "📮 蓋上一枚火漆／郵戳印記",
+        timeStepTitle: "⏳ 寄往哪一個時間節點？",
+        btnSealLetter: "✉ 封存這封手寫信並生成回執卡 →",
+        sealedHeading: "✓ 信箋已封存並投入膠囊信箱",
+        btnSaveImg: "⬇ 下載手寫回執卡", btnRewrite: "✎ 再寫一封信",
+        applyLink: "把這份創作心意帶去實體展覽報名 →",
+        archiveTitle: "🗂 這台裝置封存過的手寫信"
+      }
+    };
+
+    let currentEncIndex = 0;
+    let selectedStamp = { name: '🏮 Vermilion Seal', color: '#b83b2b' };
+    let selectedMonths = 6;
+    const textarea = document.getElementById('capsuleText');
+    const charCount = document.getElementById('charCount');
+
+    textarea.addEventListener('input', () => {
+      charCount.textContent = `${textarea.value.length} / 120`;
+    });
+
+    function renderEncCard() {
+      const pool = encBank[lang];
+      const item = pool[currentEncIndex % pool.length];
+      document.getElementById('encQuoteText').textContent = `“${item.quote}”`;
+      document.getElementById('encAuthorTag').textContent = item.author;
+      document.getElementById('encCounter').textContent = `CARD #${String((currentEncIndex % pool.length) + 1).padStart(2, '0')}`;
+    }
+
+    function drawRandomEncouragement() {
+      const pool = encBank[lang];
+      currentEncIndex = (currentEncIndex + 1) % pool.length;
+      renderEncCard();
+    }
+
+    function adoptEncouragement() {
+      const pool = encBank[lang];
+      const item = pool[currentEncIndex % pool.length];
+      textarea.value = item.quote;
+      charCount.textContent = `${textarea.value.length} / 120`;
+      textarea.focus();
+    }
+
+    function insertPrompt(val) {
+      textarea.value = val;
+      charCount.textContent = `${textarea.value.length} / 120`;
+      textarea.focus();
+    }
+
+    function pickStamp(el) {
+      document.querySelectorAll('#stampGroup .stamp-option').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      selectedStamp = { name: el.dataset.badge, color: el.dataset.color };
+    }
+
+    function pickTime(el) {
+      document.querySelectorAll('#timeGroup .time-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      selectedMonths = Number(el.dataset.months || 6);
+    }
+
+    function applyLang() {
+      const t = uiText[lang];
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === 'letterTitle') el.innerHTML = t[id];
+        else el.textContent = t[id];
+      });
+      textarea.placeholder = t.placeholder;
+      renderEncCard();
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'en' ? 'zh' : 'en';
+      applyLang();
+    }
+
+    function formatDate(d) {
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function wrapLetterLines(ctx, text, x, y, maxWidth, lineHeight) {
+      const chars = Array.from(text);
+      let line = '', curY = y;
+      for (let i = 0; i < chars.length; i++) {
+        const test = line + chars[i];
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          ctx.fillText(line, x, curY);
+          line = chars[i];
+          curY += lineHeight;
+        } else { line = test; }
+      }
+      if (line) ctx.fillText(line, x, curY);
+    }
+
+    function drawReceiptCard(entry) {
+      const rCanvas = document.getElementById('receiptCanvas');
+      const ctx = rCanvas.getContext('2d');
+      const w = rCanvas.width, h = rCanvas.height;
+
+      ctx.fillStyle = '#f6f0e2';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(139, 115, 85, 0.16)';
+      ctx.lineWidth = 2;
+      for (let y = 150; y < h - 120; y += 44) {
+        ctx.beginPath(); ctx.moveTo(64, y); ctx.lineTo(w - 64, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#6e6153';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+
+      ctx.save();
+      ctx.translate(w - 145, 115);
+      ctx.rotate(-0.14);
+      ctx.strokeStyle = entry.color;
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(-72, -34, 144, 68);
+      ctx.fillStyle = entry.color;
+      ctx.font = 'bold 18px "Fira Code", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAPSULE #11', 0, -6);
+      ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
+      ctx.fillText(entry.unlockDate, 0, 20);
+      ctx.restore();
+
+      ctx.fillStyle = '#6e6153';
+      ctx.font = 'bold 18px "Fira Code", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`LETTER NO. ${entry.code}`, 64, 88);
+
+      ctx.fillStyle = entry.color;
+      ctx.font = 'bold 24px "LXGW WenKai TC", "Noto Sans TC", sans-serif';
+      ctx.fillText(`SEAL: ${entry.badge}`, 64, 130);
+
+      ctx.fillStyle = '#2c241d';
+      ctx.font = '30px "LXGW WenKai TC", "Noto Sans TC", sans-serif';
+      wrapLetterLines(ctx, `“${entry.message}”`, 64, 215, w - 128, 46);
+
+      ctx.fillStyle = '#2c241d';
+      ctx.font = '23px "LXGW WenKai TC", "Noto Sans TC", sans-serif';
+      ctx.fillText(`FROM: ${entry.author}`, 64, h - 165);
+
+      ctx.fillStyle = '#6e6153';
+      ctx.font = '18px "Fira Code", monospace';
+      ctx.fillText(`SEALED: ${entry.sealedDate} | UNLOCK: ${entry.unlockDate}`, 64, h - 115);
+
+      ctx.fillStyle = '#2d6a64';
+      ctx.font = '20px "LXGW WenKai TC", "Noto Sans TC", sans-serif';
+      ctx.fillText('May your future self still remember why you started.', 64, h - 72);
+    }
+
+    function sealCapsule() {
+      const rawMsg = textarea.value.trim();
+      const message = rawMsg || (lang === 'en' ? 'Even while exploring, I leave a light for my future self.' : '哪怕現在還在摸索，我也想替未來的自己留一盞燈。');
+      const author = (document.getElementById('authorAlias').value || '').trim() || (lang === 'en' ? 'Anonymous Creator' : '無名創作者');
+
+      const now = new Date();
+      const unlock = new Date(now);
+      unlock.setMonth(unlock.getMonth() + selectedMonths);
+
+      const code = `CP-${String(Math.floor(1000 + Math.random() * 9000))}`;
+      const entry = { code, message, author, badge: selectedStamp.name, color: selectedStamp.color, months: selectedMonths, sealedDate: formatDate(now), unlockDate: formatDate(unlock) };
+
+      saveArchive(entry);
+      drawReceiptCard(entry);
+
+      document.getElementById('unlockDateDesc').textContent = `${entry.sealedDate} → ${entry.unlockDate} (${entry.months}M) | ${entry.code}`;
+      document.getElementById('applyLink').href = `./apply.html?source=handwritten_capsule_11&capsule=${encodeURIComponent(entry.code)}`;
+      document.getElementById('composeView').style.display = 'none';
+      document.getElementById('sealedView').style.display = 'flex';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCompose() {
+      textarea.value = '';
+      charCount.textContent = '0 / 120';
+      document.getElementById('sealedView').style.display = 'none';
+      document.getElementById('composeView').style.display = 'flex';
+    }
+
+    function downloadReceipt() {
+      const a = document.createElement('a');
+      a.download = `Handwritten_Capsule_${Date.now()}.png`;
+      a.href = document.getElementById('receiptCanvas').toDataURL('image/png');
+      a.click();
+    }
+
+    function saveArchive(entry) {
+      try {
+        const prev = JSON.parse(localStorage.getItem('exp11_letter_archive') || '[]');
+        prev.unshift(entry);
+        localStorage.setItem('exp11_letter_archive', JSON.stringify(prev.slice(0, 6)));
+      } catch (_) {}
+      renderArchive();
+    }
+
+    function renderArchive() {
+      try {
+        const list = JSON.parse(localStorage.getItem('exp11_letter_archive') || '[]');
+        const card = document.getElementById('archiveCard');
+        const container = document.getElementById('archiveList');
+        if (!list.length) { card.style.display = 'none'; return; }
+        card.style.display = 'block';
+        container.innerHTML = list.map(item => `
+          <div class="archive-item">
+            <div>“${item.message}”</div>
+            <div class="archive-meta">${item.badge} · ${item.author} · Unlock ${item.unlockDate}</div>
+          </div>
+        `).join('');
+      } catch (_) {}
+    }
+
+    applyLang();
+    renderArchive();
+  </script>
+</body>
+</html>
